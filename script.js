@@ -1,4 +1,5 @@
 const themeToggle = document.querySelector(".theme-toggle");
+const settingsBtn = document.querySelector(".settings-btn");
 const promptForm = document.querySelector(".prompt-form");
 const promptInput = document.querySelector(".prompt-input");
 const promptBtn = document.querySelector(".prompt-btn");
@@ -78,7 +79,7 @@ const updateImageCard = (imgIndex, imgUrl) => {
 
 // Send a request to the API to generate images
 const generateImages = async (selectedModel, imageCount, aspectRatio, promptText) => {
-    const MODEL_URL = `https://api-inference.huggingface.co/models/${selectedModel}`;
+    const MODEL_URL = `https://router.huggingface.co/models/${selectedModel}`;
     const {width, height} = getImageDimensions(aspectRatio);
 
     // Create a new array of promises for each image to be generated
@@ -100,8 +101,15 @@ const generateImages = async (selectedModel, imageCount, aspectRatio, promptText
             });
     
             if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData?.error || `HTTP error! status: ${response.status}`);
+                let errorMessage;
+                try {
+                    const errorData = await response.json();
+                    errorMessage = errorData?.error || `HTTP error! status: ${response.status}`;
+                } catch (e) {
+                    // Fallback if response is not JSON (e.g. 503 HTML or 404 HTML)
+                    errorMessage = `HTTP error! status: ${response.status}`;
+                }
+                throw new Error(errorMessage);
             }
 
             // Convert image blob and update the image card
@@ -189,6 +197,13 @@ promptBtn.addEventListener("click", () => {
 
 promptForm.addEventListener("submit", handleFormSubmit);
 themeToggle.addEventListener("click", toggleTheme);
+settingsBtn.addEventListener("click", () => {
+  if (confirm("Do you want to reset your Hugging Face API key?")) {
+    localStorage.removeItem("huggingface_api_key");
+    alert("API Key reset. The page will reload.");
+    location.reload();
+  }
+});
 
 document.addEventListener('DOMContentLoaded', function() {
   const canvas = document.getElementById('particle-canvas');
